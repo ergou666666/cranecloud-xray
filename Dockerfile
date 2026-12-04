@@ -1,13 +1,19 @@
 # Xray VLESS + WS for Crane Cloud
-# Listens on 8080, WS path /tk-rail, UUID from env var UUID (never baked into the image)
-# ghcr.io/xtls/xray-core is distroless (no /bin/sh, no sed), so bring in busybox
-# from alpine to provide /bin/sh and sed for entrypoint.sh.
-FROM alpine:latest AS busybox
-FROM ghcr.io/xtls/xray-core:latest
-COPY --from=busybox /bin/busybox /bin/busybox
-RUN ["/bin/busybox", "ln", "-sf", "/bin/busybox", "/bin/sh"]
-RUN ["/bin/busybox", "ln", "-sf", "/bin/busybox", "/bin/sed"]
+# Alpine-based (has /bin/sh) — the xtls/xray-core image is distroless and has no
+# shell, so RUN chmod / entrypoint.sh cannot run on it.
+# Listens on 8080, WS path /tk-rail, UUID from env var UUID (never baked in)
+FROM alpine:3.20
+
+RUN apk add --no-cache ca-certificates curl unzip \
+  && curl -L -o /tmp/xray.zip https://github.com/XTLS/Xray-core/releases/latest/download/Xray-linux-64.zip \
+  && unzip /tmp/xray.zip -d /usr/local/bin/ xray \
+  && chmod +x /usr/local/bin/xray \
+  && rm /tmp/xray.zip \
+  && mkdir -p /etc/xray /usr/local/etc/xray
+
 COPY config.template.json /etc/xray/config.template.json
-COPY --chmod=0755 entrypoint.sh /entrypoint.sh
+COPY entrypoint.sh /entrypoint.sh
+RUN chmod +x /entrypoint.sh
+
 EXPOSE 8080
-ENTRYPOINT ["/entrypoint.sh"]
+ENTRYPOINT ["/bin/sh", "/entrypoint.sh"]
