@@ -5,8 +5,8 @@
 FROM alpine:latest AS busybox
 FROM ghcr.io/xtls/xray-core:latest
 COPY --from=busybox /bin/busybox /bin/busybox
-SHELL ["/bin/busybox", "sh", "-c"]
-RUN /bin/busybox ln -sf /bin/busybox /bin/sh && /bin/busybox ln -sf /bin/busybox /bin/sed
+RUN ["/bin/busybox", "ln", "-sf", "/bin/busybox", "/bin/sh"]
+RUN ["/bin/busybox", "ln", "-sf", "/bin/busybox", "/bin/sed"]
 COPY config.template.json /etc/xray/config.template.json
 COPY --chmod=0755 entrypoint.sh /entrypoint.sh
 EXPOSE 8080
